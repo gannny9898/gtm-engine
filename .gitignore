@@ -31,3 +31,4 @@ dist-ssr
 # Supabase local files
 supabase/.temp
 supabase/.branches
+deno.lock
