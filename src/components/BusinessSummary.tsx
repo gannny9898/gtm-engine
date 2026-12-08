@@ -1,5 +1,7 @@
 
 import type { Business } from "../types/business";
+import Button from "./ui/Button";
+import Card from "./ui/Card";
 
 interface BusinessSummaryProps {
   business: Business;
@@ -11,37 +13,39 @@ interface BusinessSummaryProps {
 function BusinessSummary({ business, isBusy, onReanalyze }: BusinessSummaryProps) {
   const details = [
     ["Business Type", business.businessType],
+    ["Business Model", business.businessModel],
+    ["Target Geography", business.targetGeography],
+    ["Industries", business.industries],
     ["Website", business.website],
+    ["Average Deal Size", business.averageDealSize],
     ["Problem", business.problem],
     ["Solution", business.solution],
-    ["Target Geography", business.targetGeography],
-    ["Business Model", business.businessModel],
-    ["Industries", business.industries],
-    ["Average Deal Size", business.averageDealSize],
     ["Existing Customers", business.existingCustomers],
     ["Competitors", business.competitors],
   ];
 
   return (
-    <section className="card">
-      <div className="section-header">
-        <h2>{business.businessName}</h2>
-        <button type="button" onClick={onReanalyze} disabled={isBusy}>
+    <Card
+      icon="building"
+      title={business.businessName}
+      description={`Added ${new Date(business.createdAt).toLocaleDateString()}`}
+      actions={
+        <Button size="sm" icon="refresh" onClick={onReanalyze} disabled={isBusy}>
           Re-run analysis
-        </button>
-      </div>
-
-      <dl className="details">
+        </Button>
+      }
+    >
+      <dl className="details-grid">
         {details
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div key={label}>
+            <div key={label} className={value.length > 60 ? "detail detail-wide" : "detail"}>
               <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}
       </dl>
-    </section>
+    </Card>
   );
 }
 

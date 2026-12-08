@@ -1,12 +1,43 @@
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { emptyBusinessInput } from "../types/business";
 import type { BusinessInput } from "../types/business";
+import Button from "./ui/Button";
+import Icon from "./ui/Icon";
+import type { IconName } from "./ui/Icon";
 
 interface BusinessFormProps {
   isSubmitting: boolean;
   onSubmit: (input: BusinessInput) => void;
+}
+
+function FormSection({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="form-section">
+      <legend className="sr-only">{title}</legend>
+      <div className="form-section-intro">
+        <span className="card-icon">
+          <Icon name={icon} />
+        </span>
+        <div>
+          <h3 className="form-section-title">{title}</h3>
+          <p className="form-section-description">{description}</p>
+        </div>
+      </div>
+      <div className="form-grid">{children}</div>
+    </fieldset>
+  );
 }
 
 function BusinessForm({ isSubmitting, onSubmit }: BusinessFormProps) {
@@ -24,105 +55,161 @@ function BusinessForm({ isSubmitting, onSubmit }: BusinessFormProps) {
 
   return (
     <form className="card business-form" onSubmit={handleSubmit}>
-      <h2>Basic Information</h2>
-
-      <label>Business Name *</label>
-      <input
-        required
-        value={form.businessName}
-        onChange={(e) => updateField("businessName", e.target.value)}
-        placeholder="Enter business name"
-      />
-
-      <label>Business Type</label>
-      <select
-        value={form.businessType}
-        onChange={(e) => updateField("businessType", e.target.value)}
+      <FormSection
+        icon="building"
+        title="Basic Information"
+        description="Who you are and where people can learn more."
       >
-        <option value="product">Product</option>
-        <option value="service">Service</option>
-        <option value="both">Both</option>
-      </select>
+        <div className="field">
+          <label htmlFor="businessName">Business Name <span className="required">*</span></label>
+          <input
+            id="businessName"
+            required
+            value={form.businessName}
+            onChange={(e) => updateField("businessName", e.target.value)}
+            placeholder="Enter business name"
+          />
+        </div>
 
-      <label>Website</label>
-      <input
-        value={form.website}
-        onChange={(e) => updateField("website", e.target.value)}
-        placeholder="https://example.com"
-      />
+        <div className="field">
+          <label htmlFor="businessType">Business Type</label>
+          <select
+            id="businessType"
+            value={form.businessType}
+            onChange={(e) => updateField("businessType", e.target.value)}
+          >
+            <option value="product">Product</option>
+            <option value="service">Service</option>
+            <option value="both">Both</option>
+          </select>
+        </div>
 
-      <h2>Problem and Solution</h2>
+        <div className="field field-full">
+          <label htmlFor="website">Website</label>
+          <input
+            id="website"
+            value={form.website}
+            onChange={(e) => updateField("website", e.target.value)}
+            placeholder="https://example.com"
+          />
+        </div>
+      </FormSection>
 
-      <label>What problem does your business solve? *</label>
-      <textarea
-        required
-        value={form.problem}
-        onChange={(e) => updateField("problem", e.target.value)}
-        placeholder="Describe the problem..."
-      />
-
-      <label>How does your business solve it? *</label>
-      <textarea
-        required
-        value={form.solution}
-        onChange={(e) => updateField("solution", e.target.value)}
-        placeholder="Describe your solution..."
-      />
-
-      <h2>Target Market</h2>
-
-      <label>Target Geography *</label>
-      <input
-        required
-        value={form.targetGeography}
-        onChange={(e) => updateField("targetGeography", e.target.value)}
-        placeholder="India, USA, Europe..."
-      />
-
-      <label>Business Model</label>
-      <select
-        value={form.businessModel}
-        onChange={(e) => updateField("businessModel", e.target.value)}
+      <FormSection
+        icon="lightbulb"
+        title="Problem and Solution"
+        description="The pain you remove and how you remove it."
       >
-        <option value="B2B">B2B</option>
-        <option value="B2C">B2C</option>
-        <option value="B2B2C">B2B2C</option>
-        <option value="Other">Other</option>
-      </select>
+        <div className="field field-full">
+          <label htmlFor="problem">What problem does your business solve? <span className="required">*</span></label>
+          <textarea
+            id="problem"
+            required
+            value={form.problem}
+            onChange={(e) => updateField("problem", e.target.value)}
+            placeholder="Describe the problem..."
+          />
+        </div>
 
-      <label>Industries You Serve</label>
-      <input
-        value={form.industries}
-        onChange={(e) => updateField("industries", e.target.value)}
-        placeholder="Healthcare, Finance, Technology..."
-      />
+        <div className="field field-full">
+          <label htmlFor="solution">How does your business solve it? <span className="required">*</span></label>
+          <textarea
+            id="solution"
+            required
+            value={form.solution}
+            onChange={(e) => updateField("solution", e.target.value)}
+            placeholder="Describe your solution..."
+          />
+        </div>
+      </FormSection>
 
-      <h2>Pricing and Customers</h2>
+      <FormSection
+        icon="globe"
+        title="Target Market"
+        description="Where you sell and to which kinds of organisations."
+      >
+        <div className="field">
+          <label htmlFor="targetGeography">Target Geography <span className="required">*</span></label>
+          <input
+            id="targetGeography"
+            required
+            value={form.targetGeography}
+            onChange={(e) => updateField("targetGeography", e.target.value)}
+            placeholder="India, USA, Europe..."
+          />
+        </div>
 
-      <label>Average Deal Size / ACV</label>
-      <input
-        value={form.averageDealSize}
-        onChange={(e) => updateField("averageDealSize", e.target.value)}
-        placeholder="e.g. ₹2 lakh per year"
-      />
+        <div className="field">
+          <label htmlFor="businessModel">Business Model</label>
+          <select
+            id="businessModel"
+            value={form.businessModel}
+            onChange={(e) => updateField("businessModel", e.target.value)}
+          >
+            <option value="B2B">B2B</option>
+            <option value="B2C">B2C</option>
+            <option value="B2B2C">B2B2C</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
 
-      <label>Existing Customers</label>
-      <textarea
-        value={form.existingCustomers}
-        onChange={(e) => updateField("existingCustomers", e.target.value)}
-        placeholder="Describe your customers..."
-      />
+        <div className="field field-full">
+          <label htmlFor="industries">Industries You Serve</label>
+          <input
+            id="industries"
+            value={form.industries}
+            onChange={(e) => updateField("industries", e.target.value)}
+            placeholder="Healthcare, Finance, Technology..."
+          />
+          <p className="field-hint">Separate multiple industries with commas.</p>
+        </div>
+      </FormSection>
 
-      <label>Competitors</label>
-      <textarea
-        value={form.competitors}
-        onChange={(e) => updateField("competitors", e.target.value)}
-        placeholder="List your competitors..."
-      />
+      <FormSection
+        icon="briefcase"
+        title="Pricing and Customers"
+        description="Optional, but it makes the analysis more specific."
+      >
+        <div className="field field-full">
+          <label htmlFor="averageDealSize">Average Deal Size / ACV</label>
+          <input
+            id="averageDealSize"
+            value={form.averageDealSize}
+            onChange={(e) => updateField("averageDealSize", e.target.value)}
+            placeholder="e.g. ₹2 lakh per year"
+          />
+        </div>
 
-      <button type="submit" className="primary" disabled={isSubmitting}>
-        {isSubmitting ? "Analysing..." : "Analyse My Business"}
-      </button>
+        <div className="field">
+          <label htmlFor="existingCustomers">Existing Customers</label>
+          <textarea
+            id="existingCustomers"
+            value={form.existingCustomers}
+            onChange={(e) => updateField("existingCustomers", e.target.value)}
+            placeholder="Describe your customers..."
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="competitors">Competitors</label>
+          <textarea
+            id="competitors"
+            value={form.competitors}
+            onChange={(e) => updateField("competitors", e.target.value)}
+            placeholder="List your competitors..."
+          />
+        </div>
+      </FormSection>
+
+      <div className="form-footer">
+        <p className="text-muted">
+          <span className="required">*</span> Required. Analysis runs server-side; your data is
+          private to this workspace.
+        </p>
+        <Button type="submit" variant="primary" icon="sparkles" isLoading={isSubmitting}>
+          {isSubmitting ? "Analysing..." : "Analyse My Business"}
+        </Button>
+      </div>
     </form>
   );
 }

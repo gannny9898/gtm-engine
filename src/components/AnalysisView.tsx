@@ -1,21 +1,29 @@
 
 import type { SavedAnalysis } from "../types/analysis";
 import DemoBadge from "./DemoBadge";
+import Badge from "./ui/Badge";
+import Card from "./ui/Card";
+import Icon from "./ui/Icon";
+import type { IconName } from "./ui/Icon";
+import ScoreMeter from "./ui/ScoreMeter";
 
-function BulletList({ title, items }: { title: string; items: string[] }) {
+function InsightList({ icon, title, items }: { icon: IconName; title: string; items: string[] }) {
   return (
-    <>
-      <h3>{title}</h3>
+    <div className="insight">
+      <h3 className="insight-title">
+        <Icon name={icon} />
+        {title}
+      </h3>
       {items.length > 0 ? (
-        <ul>
+        <ul className="insight-list">
           {items.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
       ) : (
-        <p className="muted">None</p>
+        <p className="text-muted">None identified</p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -24,37 +32,45 @@ function AnalysisView({ savedAnalysis }: { savedAnalysis: SavedAnalysis }) {
   const { analysis, isDemo } = savedAnalysis;
 
   return (
-    <section className="card">
-      <div className="section-header">
-        <h2>AI Business Analysis</h2>
-        {isDemo && <DemoBadge label="Demo analysis" />}
-      </div>
-
+    <Card
+      icon="sparkles"
+      title="AI Business Analysis"
+      description={`Generated ${new Date(savedAnalysis.createdAt).toLocaleString()}`}
+      actions={isDemo ? <DemoBadge label="Demo analysis" /> : <Badge tone="accent" icon="sparkles">AI generated</Badge>}
+    >
       {isDemo && (
-        <p className="notice">
-          The AI service was unavailable, so this analysis was generated from your
-          form inputs only.
-        </p>
+        <div className="callout callout-warning">
+          <Icon name="flask" />
+          <span>
+            The AI service was unavailable, so this analysis was generated from your form
+            inputs only. Treat it as a placeholder, not a verified result.
+          </span>
+        </div>
       )}
 
-      <h3>Business Summary</h3>
-      <p>{analysis.business_summary}</p>
+      <div className="analysis-summary">
+        <div>
+          <h3 className="insight-title">Business Summary</h3>
+          <p>{analysis.business_summary}</p>
+          <h3 className="insight-title">Core Offering</h3>
+          <p>{analysis.offering}</p>
+        </div>
+        <div className="confidence-box">
+          <ScoreMeter score={analysis.confidence_score} label="Confidence" />
+          <p className="text-muted">{analysis.confidence_reason}</p>
+        </div>
+      </div>
 
-      <h3>Core Offering</h3>
-      <p>{analysis.offering}</p>
-
-      <BulletList title="Problems Solved" items={analysis.problems_solved} />
-      <BulletList title="Potential Customer Categories" items={analysis.customer_categories} />
-      <BulletList title="Industries" items={analysis.industries} />
-      <BulletList title="Buyer Personas" items={analysis.buyer_personas} />
-      <BulletList title="Buying Signals" items={analysis.buying_signals} />
-      <BulletList title="Assumptions" items={analysis.assumptions} />
-      <BulletList title="Missing Information" items={analysis.missing_information} />
-
-      <h3>Confidence Score</h3>
-      <p>{analysis.confidence_score}/100</p>
-      <p>{analysis.confidence_reason}</p>
-    </section>
+      <div className="insight-grid">
+        <InsightList icon="alert" title="Problems Solved" items={analysis.problems_solved} />
+        <InsightList icon="users" title="Potential Customer Categories" items={analysis.customer_categories} />
+        <InsightList icon="briefcase" title="Industries" items={analysis.industries} />
+        <InsightList icon="user" title="Buyer Personas" items={analysis.buyer_personas} />
+        <InsightList icon="trending" title="Buying Signals" items={analysis.buying_signals} />
+        <InsightList icon="info" title="Assumptions" items={analysis.assumptions} />
+        <InsightList icon="file" title="Missing Information" items={analysis.missing_information} />
+      </div>
+    </Card>
   );
 }
 

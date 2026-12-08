@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { listToText, textToList } from "../lib/listText";
 import type { IcpEdits, SavedIcp } from "../types/icp";
+import Button from "./ui/Button";
 
 interface IcpEditFormProps {
   icp: SavedIcp;
@@ -46,69 +47,96 @@ function IcpEditForm({ icp, isSaving, onSave, onCancel }: IcpEditFormProps) {
 
   return (
     <form className="icp-edit-form" onSubmit={handleSubmit}>
-      <label>ICP Name *</label>
-      <input
-        required
-        value={form.name}
-        onChange={(e) => updateField("name", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-name`}>ICP Name *</label>
+        <input
+          id={`${icp.id}-name`}
+          required
+          value={form.name}
+          onChange={(e) => updateField("name", e.target.value)}
+        />
+      </div>
 
-      <label>Description</label>
-      <textarea
-        value={form.description}
-        onChange={(e) => updateField("description", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-description`}>Description</label>
+        <textarea
+          id={`${icp.id}-description`}
+          value={form.description}
+          onChange={(e) => updateField("description", e.target.value)}
+        />
+      </div>
 
-      <label>Industries (one per line)</label>
-      <textarea
-        value={form.industry}
-        onChange={(e) => updateField("industry", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-industry`}>Industries (one per line)</label>
+        <textarea
+          id={`${icp.id}-industry`}
+          value={form.industry}
+          onChange={(e) => updateField("industry", e.target.value)}
+        />
+      </div>
 
-      <label>Company Size</label>
-      <input
-        value={form.companySize}
-        onChange={(e) => updateField("companySize", e.target.value)}
-        placeholder="e.g. 50–200 employees"
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-companySize`}>Company Size</label>
+        <input
+          id={`${icp.id}-companySize`}
+          value={form.companySize}
+          onChange={(e) => updateField("companySize", e.target.value)}
+          placeholder="e.g. 50–200 employees"
+        />
+      </div>
 
-      <label>Geography (one per line)</label>
-      <textarea
-        value={form.geography}
-        onChange={(e) => updateField("geography", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-geography`}>Geography (one per line)</label>
+        <textarea
+          id={`${icp.id}-geography`}
+          value={form.geography}
+          onChange={(e) => updateField("geography", e.target.value)}
+        />
+      </div>
 
-      <label>Buyer Personas (one per line)</label>
-      <textarea
-        value={form.buyerPersonas}
-        onChange={(e) => updateField("buyerPersonas", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-buyerPersonas`}>Buyer Personas (one per line)</label>
+        <textarea
+          id={`${icp.id}-buyerPersonas`}
+          value={form.buyerPersonas}
+          onChange={(e) => updateField("buyerPersonas", e.target.value)}
+        />
+      </div>
 
-      <label>Pain Points (one per line)</label>
-      <textarea
-        value={form.painPoints}
-        onChange={(e) => updateField("painPoints", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-painPoints`}>Pain Points (one per line)</label>
+        <textarea
+          id={`${icp.id}-painPoints`}
+          value={form.painPoints}
+          onChange={(e) => updateField("painPoints", e.target.value)}
+        />
+      </div>
 
-      <label>Buying Signals (one per line)</label>
-      <textarea
-        value={form.buyingSignals}
-        onChange={(e) => updateField("buyingSignals", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-buyingSignals`}>Buying Signals (one per line)</label>
+        <textarea
+          id={`${icp.id}-buyingSignals`}
+          value={form.buyingSignals}
+          onChange={(e) => updateField("buyingSignals", e.target.value)}
+        />
+      </div>
 
-      <label>Budget Potential</label>
-      <input
-        value={form.budgetPotential}
-        onChange={(e) => updateField("budgetPotential", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor={`${icp.id}-budgetPotential`}>Budget Potential</label>
+        <input
+          id={`${icp.id}-budgetPotential`}
+          value={form.budgetPotential}
+          onChange={(e) => updateField("budgetPotential", e.target.value)}
+        />
+      </div>
 
-      <div className="button-row">
-        <button type="submit" className="primary" disabled={isSaving}>
+      <div className="form-actions">
+        <Button type="submit" variant="primary" size="sm" icon="check" isLoading={isSaving}>
           {isSaving ? "Saving..." : "Save changes"}
-        </button>
-        <button type="button" onClick={onCancel} disabled={isSaving}>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={isSaving}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

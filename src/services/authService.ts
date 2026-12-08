@@ -39,3 +39,13 @@ async function signIn(): Promise<User> {
 
   return data.user;
 }
+
+// Signs out of this browser's anonymous account. The data stays in the
+// database but can no longer be reached from this browser.
+export async function signOut(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    throw new Error("Could not sign out: " + error.message);
+  }
+  signInPromise = null;
+}
