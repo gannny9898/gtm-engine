@@ -22,7 +22,9 @@ Analyse the business described by the user and reply with JSON only, using exact
   "confidence_score": number (0-100),
   "confidence_reason": string
 }
-Keep each list to at most 6 short items. Be specific to this business.`;
+Keep each list to at most 6 short items. Be specific to this business.
+Do not invent facts. Clearly distinguish evidence from assumptions.
+Explain why each suggested customer category could need this business's solution.`;
 
 serve(async (req) => {
   await requireUser(req);
