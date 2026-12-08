@@ -21,3 +21,8 @@ export interface Prospect {
     source: string;
   }
   
+// A prospect saved in Supabase.
+export interface SavedProspect extends Prospect {
+  businessId: string;
+  isDemo: boolean;
+}
