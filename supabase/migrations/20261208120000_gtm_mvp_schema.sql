@@ -13,11 +13,13 @@
 
 
 -- ---------------------------------------------------------------------
--- 1. businesses (existing table): add ownership + RLS
+-- 1. businesses (existing table): add ownership + owner policies
+--
+-- Additive only: existing rows, columns, grants and the existing
+-- "Allow public business submissions" policy are left unchanged.
+-- Existing rows get user_id = NULL, so they stay in the table but are
+-- not visible to signed-in users (no owner).
 -- ---------------------------------------------------------------------
-alter table public.businesses
-  add column if not exists created_at timestamptz not null default now();
-
 alter table public.businesses
   add column if not exists user_id uuid default auth.uid()
     references auth.users (id) on delete cascade;
@@ -25,21 +27,8 @@ alter table public.businesses
 create index if not exists businesses_user_id_idx
   on public.businesses (user_id);
 
+-- Already enabled on the live project; kept so a fresh database matches.
 alter table public.businesses enable row level security;
-
--- Remove any old policies (e.g. "anyone can insert") so only the
--- owner-based policies below apply.
-do $$
-declare
-  old_policy record;
-begin
-  for old_policy in
-    select policyname from pg_policies
-    where schemaname = 'public' and tablename = 'businesses'
-  loop
-    execute format('drop policy %I on public.businesses', old_policy.policyname);
-  end loop;
-end $$;
 
 create policy "Users can view their own businesses"
   on public.businesses for select to authenticated
@@ -239,11 +228,10 @@ create policy "Users can delete their own prospects"
 -- 5. API access
 -- Signed-in users (including anonymous sign-ins) use the "authenticated"
 -- role. RLS above limits them to their own rows. The "anon" role gets
--- no table access.
+-- no access to the new tables. Grants on businesses are not changed.
 -- ---------------------------------------------------------------------
-grant select, insert, update, delete on public.businesses        to authenticated;
 grant select, insert, delete         on public.business_analyses to authenticated;
 grant select, insert, update, delete on public.icps              to authenticated;
 grant select, insert, delete         on public.prospects         to authenticated;
 
-revoke all on public.businesses, public.business_analyses, public.icps, public.prospects from anon;
+revoke all on public.business_analyses, public.icps, public.prospects from anon;
