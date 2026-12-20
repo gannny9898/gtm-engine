@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:icp": "node --import ./tests/icp/register.mjs --test tests/icp/engine.test.ts",
+    "eval:icp": "node --import ./tests/icp/register.mjs tests/icp/live-eval.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

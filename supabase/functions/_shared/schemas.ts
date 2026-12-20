@@ -40,27 +40,11 @@ export const analysisSchema = z.object({
 });
 export type BusinessAnalysis = z.infer<typeof analysisSchema>;
 
-// ----- ICP hypothesis (same fields as src/types/icp.ts, without id) -----
-export const icpDraftSchema = z.object({
-  name: text.min(1),
-  description: text.min(1),
-  industry: textList.min(1),
-  companySize: text.min(1),
-  geography: textList.min(1),
-  buyerPersonas: textList.min(1),
-  painPoints: textList.min(1),
-  buyingSignals: textList,
-  budgetPotential: text,
-  confidenceScore: score,
-  reasoning: text,
-  evidence: textList,
-  assumptions: textList,
-});
-export type IcpDraft = z.infer<typeof icpDraftSchema>;
-
-export const icpListSchema = z.object({
-  icps: z.array(icpDraftSchema).min(1).max(6),
-});
+// ----- ICP hypothesis -----
+// The ICP shape returned by generate-icps lives in ./icpTypes.ts (plain
+// types, so the scoring / similarity modules can be tested without Deno).
+// The model's raw output is validated in generate-icps/modelSchemas.ts.
+export type { IcpDraft } from "./icpTypes.ts";
 
 // ----- ICP sent to the prospect finder -----
 export const icpTargetSchema = z.object({

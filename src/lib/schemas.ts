@@ -21,6 +21,80 @@ export const analysisSchema = z.object({
   confidence_reason: text,
 });
 
+// ----- ICP (v2) -----
+// Mirrors supabase/functions/_shared/icpTypes.ts. Lenient defaults, because
+// the same schema reads the `details` column, which is '{}' for ICPs
+// created before v2.
+const str = z.string().catch("");
+const strList = z.array(z.string()).catch([]);
+
+const evidenceSource = z.string().catch("inference");
+
+export const icpDetailsSchema = z.object({
+  version: z.literal(2),
+  origin: z.enum(["stated", "existing_customer", "adjacent"]).catch("adjacent"),
+  subIndustry: str,
+  businessModel: str,
+  revenueRange: str,
+  marketMaturity: str,
+  operationalComplexity: str,
+  technologyMaturity: str,
+  useCases: strList,
+  personas: z.array(z.object({ title: z.string(), role: z.string().catch("unknown") })).catch([]),
+  decisionProcess: str,
+  painPoints: z
+    .array(
+      z.object({
+        text: z.string(),
+        priority: z.enum(["primary", "secondary"]).catch("secondary"),
+        basis: z.enum(["stated", "inferred", "user"]).catch("inferred"),
+        urgency: z.string().catch("unknown"),
+      })
+    )
+    .catch([]),
+  existingAlternatives: strList,
+  purchasingBehaviour: z
+    .object({ pattern: str, frequency: str, salesCycle: str })
+    .catch({ pattern: "", frequency: "", salesCycle: "" }),
+  triggerEvents: strList,
+  buyingSignals: z
+    .array(
+      z.object({
+        text: z.string(),
+        type: z.enum(["potential", "verified", "user"]).catch("potential"),
+        source: evidenceSource,
+      })
+    )
+    .catch([]),
+  whyTheyNeedIt: str,
+  whyWeCanServe: str,
+  fitMechanism: str,
+  differentiator: str,
+  dealValue: z.object({ range: str, basis: str }).catch({ range: "", basis: "" }),
+  evidence: z.array(z.object({ text: z.string(), source: evidenceSource })).catch([]),
+  scoreBreakdown: z
+    .array(
+      z.object({
+        criterion: z.string(),
+        label: z.string(),
+        weight: z.number(),
+        rating: z.number().nullable(),
+        points: z.number(),
+        rationale: str,
+      })
+    )
+    .catch([]),
+  scoreNote: str,
+  confidence: z
+    .object({
+      score: z.number(),
+      level: z.string(),
+      reasoning: str,
+      factors: strList,
+    })
+    .catch({ score: 0, level: "", reasoning: "", factors: [] }),
+});
+
 export const icpDraftSchema = z.object({
   name: text.min(1),
   description: text,
@@ -35,6 +109,16 @@ export const icpDraftSchema = z.object({
   reasoning: text,
   evidence: textList,
   assumptions: textList,
+  fitScore: score.nullable().default(null),
+  confidenceLevel: z.enum(["High", "Medium", "Low"]).optional(),
+  details: icpDetailsSchema.nullable().catch(null),
+});
+
+export const generationSummarySchema = z.object({
+  method: z.enum(["ai", "demo"]),
+  candidatesConsidered: z.number(),
+  rejected: z.array(z.object({ name: z.string(), reason: z.string() })),
+  problemCore: z.string(),
 });
 
 export const prospectResultSchema = z.object({
@@ -68,6 +152,7 @@ export const analyzeResponseSchema = z.object({
 
 export const generateIcpsResponseSchema = z.object({
   icps: z.array(icpDraftSchema).min(1),
+  summary: generationSummarySchema.optional(),
   ...demoInfo,
 });
 

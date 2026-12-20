@@ -16,11 +16,25 @@ import {
 import { discoverProspects, listProspects } from "../services/prospectService";
 import type { SavedAnalysis } from "../types/analysis";
 import type { Business, BusinessInput } from "../types/business";
-import type { IcpEdits, SavedIcp } from "../types/icp";
+import type { GenerationSummary, IcpEdits, SavedIcp } from "../types/icp";
 import type { SavedProspect } from "../types/prospect";
 
 // The open business is kept in the URL (?business=<id>) so a refresh
 // reopens the same workflow.
+// "4 distinct ICPs from 8 candidate segments (3 near-duplicates removed)."
+function describeGeneration(count: number, summary: GenerationSummary | null): string {
+  const icps = `${count} ICP hypothes${count === 1 ? "is" : "es"}`;
+  if (!summary || summary.method === "demo") {
+    return `${icps} generated. Select the ones you want to target.`;
+  }
+  const removed = summary.rejected.length;
+  return (
+    `${icps} generated from ${summary.candidatesConsidered} candidate segments` +
+    (removed > 0 ? ` (${removed} rejected as duplicates or weaker fits)` : "") +
+    ". Select the ones you want to target."
+  );
+}
+
 function getBusinessIdFromUrl(): string | null {
   return new URLSearchParams(window.location.search).get("business");
 }
@@ -194,7 +208,7 @@ export function useGtmWorkspace() {
     setIcpStatus({ type: "loading", message: "Generating ICP hypotheses..." });
 
     try {
-      const newIcps = await generateIcps(business, savedAnalysis);
+      const { icps: newIcps, summary } = await generateIcps(business, savedAnalysis);
       if (!isStillActive(business.id)) return;
 
       setIcps(newIcps);
@@ -202,7 +216,7 @@ export function useGtmWorkspace() {
       setProspectStatus(idle);
       setIcpStatus({
         type: "success",
-        message: `${newIcps.length} ICP hypotheses generated. Select the ones you want to target.`,
+        message: describeGeneration(newIcps.length, summary),
       });
     } catch (error) {
       if (isStillActive(business.id)) setIcpStatus(errorStatus(error));
@@ -243,9 +257,9 @@ export function useGtmWorkspace() {
 
   async function handleSaveIcp(icp: SavedIcp, edits: IcpEdits): Promise<boolean> {
     try {
-      await updateIcpDetails(icp.id, edits);
+      const details = await updateIcpDetails(icp, edits);
       setIcps((previous) =>
-        previous.map((item) => (item.id === icp.id ? { ...item, ...edits } : item))
+        previous.map((item) => (item.id === icp.id ? { ...item, ...edits, details } : item))
       );
       setIcpStatus({ type: "success", message: `“${edits.name}” updated.` });
       return true;

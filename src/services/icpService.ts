@@ -1,9 +1,10 @@
 
-import { generateIcpsResponseSchema } from "../lib/schemas";
+import { generateIcpsResponseSchema, icpDetailsSchema } from "../lib/schemas";
 import { supabase } from "../supabaseClient";
 import type { SavedAnalysis } from "../types/analysis";
 import type { Business } from "../types/business";
-import type { IcpEdits, SavedIcp } from "../types/icp";
+import type { GenerationSummary, IcpDetails, IcpEdits, SavedIcp } from "../types/icp";
+import { applyEditsToDetails } from "../lib/icpEdits";
 import { toBusinessInput } from "./businessService";
 import { callFunction } from "./functionsClient";
 
@@ -26,6 +27,15 @@ interface IcpRow {
   is_selected: boolean;
   is_approved: boolean;
   is_demo: boolean;
+  fit_score: number | null;
+  confidence_level: string | null;
+  details: unknown;
+}
+
+// `details` is '{}' for ICPs created before v2; those get null.
+function parseDetails(value: unknown): IcpDetails | null {
+  const parsed = icpDetailsSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function toSavedIcp(row: IcpRow): SavedIcp {
@@ -48,6 +58,9 @@ function toSavedIcp(row: IcpRow): SavedIcp {
     isSelected: row.is_selected,
     isApproved: row.is_approved,
     isDemo: row.is_demo,
+    fitScore: row.fit_score ?? null,
+    confidenceLevel: row.confidence_level ?? "",
+    details: parseDetails(row.details),
   };
 }
 
@@ -56,6 +69,7 @@ export async function listIcps(businessId: string): Promise<SavedIcp[]> {
     .from("icps")
     .select("*")
     .eq("business_id", businessId)
+    .order("fit_score", { ascending: false, nullsFirst: false })
     .order("confidence_score", { ascending: false });
 
   if (error) {
@@ -65,12 +79,17 @@ export async function listIcps(businessId: string): Promise<SavedIcp[]> {
   return (data as IcpRow[]).map(toSavedIcp);
 }
 
+export interface IcpGenerationResult {
+  icps: SavedIcp[];
+  summary: GenerationSummary | null;
+}
+
 // Generates ICPs from the business + analysis and saves them.
 // Any previous ICPs for this business (and their prospects) are replaced.
 export async function generateIcps(
   business: Business,
   savedAnalysis: SavedAnalysis
-): Promise<SavedIcp[]> {
+): Promise<IcpGenerationResult> {
   const result = await callFunction(
     "generate-icps",
     { business: toBusinessInput(business), analysis: savedAnalysis.analysis },
@@ -103,6 +122,9 @@ export async function generateIcps(
     evidence: icp.evidence,
     assumptions: icp.assumptions,
     is_demo: result.isDemo,
+    fit_score: icp.fitScore === null ? null : Math.round(icp.fitScore),
+    confidence_level: icp.confidenceLevel ?? "",
+    details: icp.details ?? {},
   }));
 
   const { error } = await supabase.from("icps").insert(rows);
@@ -111,7 +133,7 @@ export async function generateIcps(
     throw new Error("Could not save ICPs: " + error.message);
   }
 
-  return listIcps(business.id);
+  return { icps: await listIcps(business.id), summary: result.summary ?? null };
 }
 
 // Selecting/deselecting an ICP. Deselecting also removes its approval.
@@ -127,7 +149,10 @@ export async function setIcpSelected(icpId: string, isSelected: boolean): Promis
   }
 }
 
-export async function updateIcpDetails(icpId: string, edits: IcpEdits): Promise<void> {
+// Saves edits. Returns the updated structured profile (null before v2).
+export async function updateIcpDetails(icp: SavedIcp, edits: IcpEdits): Promise<IcpDetails | null> {
+  const details = icp.details ? applyEditsToDetails(icp.details, edits) : null;
+
   const { error } = await supabase
     .from("icps")
     .update({
@@ -140,12 +165,14 @@ export async function updateIcpDetails(icpId: string, edits: IcpEdits): Promise<
       pain_points: edits.painPoints,
       buying_signals: edits.buyingSignals,
       budget_potential: edits.budgetPotential,
+      ...(details ? { details } : {}),
     })
-    .eq("id", icpId);
+    .eq("id", icp.id);
 
   if (error) {
     throw new Error("Could not save ICP changes: " + error.message);
   }
+  return details;
 }
 
 // Approves every selected ICP and un-approves the rest.

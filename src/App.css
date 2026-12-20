@@ -1146,6 +1146,152 @@ textarea {
   font-size: 13.5px;
 }
 
+/* ICP v2: scores, tagged lists and expandable profile sections */
+.icp-scores {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.icp-scores .score-meter {
+  width: 100%;
+}
+
+.icp-not-scored {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.icp-tagged-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.icp-tagged-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.icp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.icp-tag {
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  border: 1px solid var(--border);
+}
+
+.icp-tag-accent {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+.icp-tag-success {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+
+.icp-tag-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: var(--warning-border);
+}
+
+.icp-sections .icp-reasoning + .icp-reasoning {
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.icp-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.icp-reasoning .icp-line,
+.icp-line {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.icp-line strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.icp-subsection h5 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.icp-subsection .insight-list {
+  font-size: 13px;
+}
+
+.icp-score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.icp-score-table th,
+.icp-score-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  vertical-align: top;
+}
+
+.icp-score-table th:first-child,
+.icp-score-table td:first-child {
+  text-align: left;
+}
+
+.icp-score-table th {
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.icp-score-table tfoot td {
+  border-bottom: none;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.icp-score-rationale {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
 .icp-card-footer {
   display: flex;
   gap: 8px;

@@ -6,9 +6,15 @@ const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const DEFAULT_MODEL = "gpt-4.1-mini";
 const TIMEOUT_MS = 45_000;
 
+export interface OpenAICallOptions {
+  temperature?: number;
+  timeoutMs?: number;
+}
+
 export async function callOpenAIJson(
   systemPrompt: string,
   userPrompt: string,
+  options: OpenAICallOptions = {},
 ): Promise<unknown> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) {
@@ -23,14 +29,14 @@ export async function callOpenAIJson(
     },
     body: JSON.stringify({
       model: Deno.env.get("OPENAI_MODEL") ?? DEFAULT_MODEL,
-      temperature: 0.4,
+      temperature: options.temperature ?? 0.4,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
   });
 
   if (!response.ok) {

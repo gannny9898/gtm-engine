@@ -1,58 +1,155 @@
-// Demo ICPs used when the AI API is unavailable.
-// They are derived from the business + analysis, so every business gets
-// its own set (not the same three hardcoded cards).
-import type { BusinessAnalysis, BusinessInput, IcpDraft } from "../_shared/schemas.ts";
-import { firstNonEmpty, splitList } from "../_shared/text.ts";
+// Demo ICPs, used only when the AI API is unavailable.
+//
+// This is NOT market research. Without the model there is no way to find
+// adjacent industries or to judge fit, so the demo:
+// - makes one segment per distinct thing the user actually entered
+//   (each industry, the existing customers, each analysis category),
+// - never splits a segment by company size to look varied,
+// - leaves the fit score empty ("not scored"),
+// - caps confidence at Low and says why.
+import type { BusinessAnalysis, BusinessInput } from "../_shared/schemas.ts";
+import type { IcpDraft, SegmentOrigin } from "../_shared/icpTypes.ts";
+import { splitList } from "../_shared/text.ts";
+import { assembleIcp, compareIcps, MAX_ICPS, type ProfileInput } from "./assemble.ts";
+import { SCORING_CRITERIA } from "./scoring.ts";
+import { selectDistinct } from "./similarity.ts";
 
-const SEGMENTS = [
-  { label: "Small", size: "10–50 employees", budget: "Low to Medium" },
-  { label: "Mid-market", size: "50–250 employees", budget: "Medium to High" },
-  { label: "Enterprise", size: "250–1,000 employees", budget: "High" },
-];
+interface SeedSegment {
+  label: string;
+  industry: string;
+  origin: SegmentOrigin;
+  basis: string;
+}
 
-export function buildDemoIcps(
-  business: BusinessInput,
-  analysis: BusinessAnalysis,
-): IcpDraft[] {
-  const industries = firstNonEmpty(
-    splitList(business.industries),
-    analysis.industries,
-    analysis.customer_categories,
-    ["General B2B"],
-  );
-  const geography = firstNonEmpty(splitList(business.targetGeography), ["Global"]);
-  const personas = firstNonEmpty(analysis.buyer_personas, ["Founder / CEO"]);
-  const painPoints = firstNonEmpty(
-    analysis.problems_solved,
-    business.problem ? [business.problem] : [],
-    ["Inefficient existing processes"],
-  );
-  const signals = firstNonEmpty(analysis.buying_signals, ["Recent growth or hiring"]);
+const NOT_ASSESSED = "Not assessed: demo mode has no AI to judge this.";
 
-  return SEGMENTS.map((segment, index) => {
-    const industry = industries[index % industries.length];
+export function buildDemoIcps(business: BusinessInput, analysis: BusinessAnalysis): IcpDraft[] {
+  const seeds: SeedSegment[] = [
+    ...splitList(business.industries).map((industry) => ({
+      label: industry,
+      industry,
+      origin: "stated" as const,
+      basis: `You listed “${industry}” as an industry you serve.`,
+    })),
+    ...(business.existingCustomers.trim()
+      ? [{
+        label: "Lookalikes of your existing customers",
+        industry: "",
+        origin: "existing_customer" as const,
+        basis: `Based on the existing customers you listed: ${business.existingCustomers.trim()}.`,
+      }]
+      : []),
+    ...analysis.customer_categories.map((category) => ({
+      label: category,
+      industry: category,
+      origin: "adjacent" as const,
+      basis: `Customer category suggested by the business analysis: “${category}”.`,
+    })),
+  ];
 
-    return {
-      name: `${segment.label} ${industry} companies`,
-      description:
-        `${segment.label} ${industry} organisations in ${geography.join(", ")} ` +
-        `that need: ${business.solution || "your solution"}.`,
-      industry: [industry],
-      companySize: segment.size,
+  if (seeds.length === 0) {
+    seeds.push({
+      label: "Unspecified segment",
+      industry: "",
+      origin: "adjacent",
+      basis: "No industries, customers or categories were provided.",
+    });
+  }
+
+  const geography = splitList(business.targetGeography);
+  const personas = analysis.buyer_personas.slice(0, 3).map((title) => ({ title, role: "unknown" as const }));
+  const statedPain = business.problem.trim();
+  const inferredPains = analysis.problems_solved.filter((pain) => pain !== statedPain).slice(0, 2);
+  const competitors = splitList(business.competitors);
+  const unrated = Object.fromEntries(
+    SCORING_CRITERIA.map(({ key }) => [key, { score: null, rationale: NOT_ASSESSED }]),
+  ) as ProfileInput["ratings"];
+
+  const drafts = seeds.map((seed) => {
+    const profile: ProfileInput = {
+      name: seed.label,
+      summary:
+        `Demo segment built only from your inputs (${seed.basis.replace(/\.$/, "")}). ` +
+        "It has not been researched or scored.",
+      industry: seed.industry,
+      subIndustry: "",
+      businessModel: "",
+      companySize: "",
+      revenueRange: "",
       geography,
-      buyerPersonas: personas.slice(0, 3),
-      painPoints: painPoints.slice(0, 3),
-      buyingSignals: signals.slice(0, 3),
-      budgetPotential: segment.budget,
-      confidenceScore: 65 - index * 8,
-      reasoning:
-        `${industry} companies of this size are likely to feel the problem ` +
-        `"${painPoints[0]}" and have budget (${segment.budget}) to fix it.`,
-      evidence: [`You listed ${industry} as a target industry or category.`],
-      assumptions: [
-        "Demo hypothesis generated without AI.",
-        `Company size ${segment.size} is an assumed segment.`,
+      marketMaturity: "",
+      operationalComplexity: "",
+      technologyMaturity: "",
+      useCases: business.solution ? [business.solution] : [],
+      buyerPersonas: personas,
+      decisionProcess: "",
+      painPoints: [
+        ...(statedPain
+          ? [{ text: statedPain, priority: "primary" as const, basis: "stated" as const, urgency: "unknown" as const }]
+          : []),
+        ...inferredPains.map((text) => ({
+          text,
+          priority: "secondary" as const,
+          basis: "inferred" as const,
+          urgency: "unknown" as const,
+        })),
       ],
+      existingAlternatives: competitors,
+      purchasingBehaviour: { pattern: "", frequency: "", salesCycle: "" },
+      triggerEvents: [],
+      buyingSignals: analysis.buying_signals.slice(0, 3).map((text) => ({
+        text,
+        type: "potential" as const,
+        source: "analysis",
+      })),
+      whyTheyNeedIt: seed.basis,
+      whyWeCanServe: "",
+      fitMechanism: "",
+      differentiator: "",
+      dealValue: {
+        range: business.averageDealSize,
+        basis: business.averageDealSize ? "Your average deal size, not adjusted for this segment." : "",
+      },
+      ratings: unrated,
+      evidence: [{
+        text: seed.basis,
+        source: seed.origin === "stated"
+          ? "industries"
+          : seed.origin === "existing_customer"
+          ? "existingCustomers"
+          : "analysis",
+      }],
+      assumptions: [
+        "Demo output generated without AI. It is not market research.",
+        "Segments come only from your inputs; adjacent industries were not explored.",
+        "Buyer personas, pain points and signals are shared across demo segments.",
+      ],
+      confidenceReasoning: "Demo output: built from your inputs only, without AI analysis or market data.",
     };
+
+    return assembleIcp(profile, {
+      business,
+      missingInformationCount: analysis.missing_information.length,
+      isDemo: true,
+      claimedOrigin: seed.origin,
+      fallbackGeography: geography,
+    });
   });
+
+  // Demo segments share personas and pains, so only the segment itself
+  // (name + industry) is compared; repeated inputs collapse into one.
+  drafts.sort(compareIcps);
+  return selectDistinct(
+    drafts,
+    (icp) => ({
+      industry: `${icp.name} ${icp.industry.join(" ")}`,
+      useCase: "",
+      buyer: "",
+      pain: "",
+      purchasing: "",
+      businessModel: "",
+    }),
+    (icp) => icp.name,
+    MAX_ICPS,
+  ).kept;
 }

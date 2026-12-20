@@ -71,9 +71,9 @@ function IcpPage({ workspace, navigate }: PageProps) {
             <div className="callout callout-warning">
               <Icon name="flask" />
               <span>
-                ICPs marked <strong>Demo</strong> were built from your inputs because the AI service was
-                unavailable. ICPs marked <strong>AI generated</strong> come from the model. Neither is
-                verified until you approve it.
+                ICPs marked <strong>Demo</strong> were built only from your inputs because the AI service
+                was unavailable. They are not market research and have no fit score. ICPs marked{" "}
+                <strong>AI generated</strong> are model hypotheses. Neither is verified until you approve it.
               </span>
             </div>
           )}
